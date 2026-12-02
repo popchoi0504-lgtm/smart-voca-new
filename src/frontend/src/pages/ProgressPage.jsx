@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { getLearnedWords, getProgressCalendar, getProgressSummary } from '../api/progress'
+import ExamStats from '../components/ExamStats'
 import SpeakButton from '../components/SpeakButton'
 
 // 숫자를 0~100 퍼센트로 바꾼다. 전체가 0이면 0 (0 으로 나누기 방지)
@@ -112,6 +113,8 @@ function ProgressContent({ summary, calendar }) {
         </div>
         <p className="hint-text">복습 간격이 21일 이상이면 익숙함, 그보다 짧으면 학습 중이에요.</p>
       </section>
+
+      <ExamStats />
     </>
   )
 }

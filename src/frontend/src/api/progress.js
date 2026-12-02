@@ -16,3 +16,17 @@ export function getLearnedWords() {
 export function getProgressCalendar(days = 84) {
   return apiFetch(`/progress/calendar?days=${days}`)
 }
+
+/**
+ * 시험 성적 추이 (VOCA-FR-032). 끝난 시험만 계산한다.
+ * { total_exam_count, rounds: [{ round, exam_id, exam_date, correct_count, question_count, accuracy }],
+ *   daily: [{ date, exam_count, correct_count, question_count, accuracy }] }
+ */
+export function getExamTrend(rounds = 20, days = 90) {
+  return apiFetch(`/progress/exam-trend?rounds=${rounds}&days=${days}`)
+}
+
+/** 자주 틀리는 단어 (VOCA-FR-033). { items: [{ source, word_ref_id, headword, meaning_ko, attempts, wrong_count, wrong_rate }] } */
+export function getWrongWords(limit = 10) {
+  return apiFetch(`/progress/wrong-words?limit=${limit}`)
+}

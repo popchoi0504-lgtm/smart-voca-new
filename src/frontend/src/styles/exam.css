@@ -145,3 +145,106 @@
 .exam-history-item .hint-text {
   margin: 0;
 }
+
+/* ---------- 학습 기록 화면의 시험 통계 (이슈 #26) ---------- */
+.exam-tabs {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+  padding: var(--space-1);
+  border-radius: 999px;
+  background: var(--color-border);
+}
+
+.exam-tabs button {
+  padding: 7px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.exam-tabs button[aria-selected='true'] {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 700;
+}
+
+/* 막대가 많으면(날짜별 최대 90일) 옆으로 밀어서 본다 */
+.exam-chart-scroll {
+  overflow-x: auto;
+  padding-bottom: var(--space-2);
+}
+
+.exam-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exam-bar {
+  display: flex;
+  flex: 0 0 44px;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+}
+
+.exam-bar-value {
+  font-weight: 700;
+}
+
+.exam-bar-track {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 120px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--color-border);
+}
+
+.exam-bar-fill {
+  display: block;
+  width: 100%;
+  min-height: 2px; /* 0% 여도 막대 자리가 보이게 */
+  background: var(--color-lav-ink);
+}
+
+.exam-bar-label {
+  color: var(--color-text);
+}
+
+.exam-bar-count {
+  color: var(--color-text-muted);
+}
+
+.exam-wrong-list {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.exam-wrong-item {
+  padding: var(--space-2) 0;
+  border-top: 1px solid rgba(128, 128, 128, 0.25);
+}
+
+.exam-wrong-item::marker {
+  font-weight: 700;
+}
+
+.exam-wrong-item .hint-text {
+  margin: 0;
+}
+
+.exam-wrong-count {
+  color: var(--color-danger);
+  font-size: 14px;
+}
