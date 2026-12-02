@@ -291,3 +291,37 @@ def test_session_total_follows_plan_limit(client, db_session, monkeypatch):
     body = session(client)
     assert body["total_count"] == 20 and body["total_days"] == 2
     assert max(ranks(body["cards"])) <= 20
+
+
+# ---------- 복습 비율 설정 (이슈 #28, VOCA-FR-061) ----------
+
+def set_ratio(client, percent):
+    assert client.patch("/api/me/settings", json={"review_ratio_percent": percent}).status_code == 200
+
+
+@pytest.mark.parametrize("percent,expected_reviews", [(0, 0), (10, 1), (30, 3), (50, 5)])
+def test_review_ratio_setting_changes_review_card_count(client, db_session, percent, expected_reviews):
+    """하루 학습량 10 기준: 비율 × 10 개(반올림). 0 이면 복습을 섞지 않는다."""
+    mark_learned(db_session, me(db_session), range(1, 11), days_ago=1)
+    set_ratio(client, percent)
+    body = session(client)
+    assert body["review_count"] == expected_reviews and body["new_count"] == 10
+    assert len([card for card in body["cards"] if card["kind"] != "new"]) == expected_reviews
+
+
+def test_review_ratio_zero_still_gives_new_cards_in_order(client, db_session):
+    mark_learned(db_session, me(db_session), range(1, 11), days_ago=1)
+    set_ratio(client, 0)
+    assert ranks(session(client)["cards"]) == list(range(11, 21))
+
+
+def test_small_nonzero_ratio_gives_at_least_one_review_card(client, db_session):
+    mark_learned(db_session, me(db_session), range(1, 11), days_ago=1)
+    set_ratio(client, 1)  # 10 × 1% = 0.1 → 반올림하면 0 이지만 0 이 아니면 최소 1장
+    assert session(client)["review_count"] == 1
+
+
+def test_review_ratio_follows_daily_limit(client, db_session):
+    mark_learned(db_session, me(db_session), range(1, 21), days_ago=1)
+    client.patch("/api/me/settings", json={"daily_new_limit": 20, "review_ratio_percent": 50})
+    assert session(client)["review_count"] == 5  # 한 세션의 새 단어는 최대 10개라서 10 × 50%

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from random import Random
 from typing import TypeVar
 
-REVIEW_RATIO = 0.3  # 복습 비율 기본값: 하루 학습량의 30% (설정 확장에서 사용자가 바꿀 수 있게 할 값)
+REVIEW_RATIO = 0.3  # 복습 비율 기본값(30%). 실제 값은 회원 설정(users.review_ratio_percent)이 정하고, 이 상수는 기본값의 기준으로만 남겨 둔다
 
 T = TypeVar("T")
 

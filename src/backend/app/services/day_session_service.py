@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import AppError
 from app.core.timeutil import KST, now_utc, to_kst
 from app.core_logic.day_plan import (
-    REVIEW_RATIO, DaySummary, day_of_position, interleave, mix_review_words, review_slots, summarize,
+    DaySummary, day_of_position, interleave, mix_review_words, review_slots, summarize,
 )
 from app.core_logic.quality import flashcard_quality
 from app.core_logic.sm2 import Sm2State, calculate_next
@@ -113,7 +113,7 @@ def get_session(db: Session, user: User, rng: Random | None = None) -> SessionRe
     recent_ids = [i for i in _previous_study_day_word_ids(db, user, today_start) if i not in reviewed_today]
     wrong_ids = [i for i in _frequently_wrong_word_ids(db, user) if i not in reviewed_today]
     per_session = min(per_day, study_service.MAX_NEW_WORDS_PER_REQUEST)  # 한 세션의 새 단어는 최대 10개라서 복습 개수도 그에 맞춘다
-    slots = review_slots(per_session, REVIEW_RATIO, len(set(recent_ids) | set(wrong_ids)))
+    slots = review_slots(per_session, user.review_ratio_percent / 100, len(set(recent_ids) | set(wrong_ids)))
     chosen_ids = mix_review_words(recent_ids, wrong_ids, slots, rng)
 
     recent_set = set(recent_ids)

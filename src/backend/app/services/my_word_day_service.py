@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.timeutil import now_utc, to_kst
 from app.core_logic.day_plan import (
-    REVIEW_RATIO, DaySummary, day_of_position, interleave, mix_review_words, review_slots, summarize,
+    DaySummary, day_of_position, interleave, mix_review_words, review_slots, summarize,
 )
 from app.models.my_word import MyWord
 from app.models.my_word_review_log import MyWordReviewLog
@@ -108,7 +108,7 @@ def get_session(db: Session, user: User, rng: Random | None = None) -> MyWordSes
     reviewed_today = _reviewed_today_ids(db, user, today)
     recent_ids = [i for i in _previous_study_day_ids(db, user, today) if i not in reviewed_today]
     wrong_ids = [i for i in _frequently_wrong_ids(db, user) if i not in reviewed_today]
-    slots = review_slots(min(per_day, STUDY_SIZE), REVIEW_RATIO, len(set(recent_ids) | set(wrong_ids)))
+    slots = review_slots(min(per_day, STUDY_SIZE), user.review_ratio_percent / 100, len(set(recent_ids) | set(wrong_ids)))
     chosen_ids = mix_review_words(recent_ids, wrong_ids, slots, rng)
     recent_set = set(recent_ids)
     words = {w.id: w for w in db.scalars(select(MyWord).where(MyWord.id.in_(chosen_ids)))}

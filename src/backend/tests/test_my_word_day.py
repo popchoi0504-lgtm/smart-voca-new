@@ -216,3 +216,19 @@ def test_cannot_review_other_members_word(client, db_session, api_client):
 def test_existing_study_endpoint_still_works(client):
     body = client.get("/api/my-words/study").json()
     assert body["due_total"] == WORD_COUNT and len(body["items"]) == 20
+
+
+# ---------- 복습 비율 설정 (이슈 #28, VOCA-FR-061) ----------
+
+@pytest.mark.parametrize("percent,expected_reviews", [(0, 0), (10, 1), (30, 3), (50, 5)])
+def test_review_ratio_setting_changes_my_word_review_count(client, db_session, percent, expected_reviews):
+    backdate_learned(db_session, range(1, 11), days_ago=1)
+    assert client.patch("/api/me/settings", json={"review_ratio_percent": percent}).status_code == 200
+    body = session(client)
+    assert body["review_count"] == expected_reviews and body["new_count"] == 10
+
+
+def test_my_word_review_ratio_zero_gives_only_new_cards(client, db_session):
+    backdate_learned(db_session, range(1, 11), days_ago=1)
+    client.patch("/api/me/settings", json={"review_ratio_percent": 0})
+    assert {c["kind"] for c in session(client)["cards"]} == {"new"}
