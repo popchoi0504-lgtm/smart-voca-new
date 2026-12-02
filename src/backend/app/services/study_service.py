@@ -18,7 +18,7 @@ from app.models.review_log import ReviewLog
 from app.models.user import User
 from app.models.user_word import UserWord
 from app.models.word import Word
-from app.schemas.study import FlashcardResponse, NewWordItem, TodayResponse
+from app.schemas.study import FlashcardResponse, NewWordItem, SettingsRequest, TodayResponse
 
 logger = logging.getLogger("smart_voca.study")
 
@@ -149,10 +149,12 @@ def submit_flashcard(db: Session, user: User, word_id: int, rating: str) -> Flas
     )
 
 
-def update_daily_new_limit(db: Session, user: User, daily_new_limit: int) -> User:
-    """하루 새 단어 수 설정을 바꾼다."""
-    user.daily_new_limit = daily_new_limit
+def update_settings(db: Session, user: User, request: SettingsRequest) -> User:
+    """보낸 설정 칸만 바꾼다(하루 학습량·복습 비율·시험 기본값). 값의 범위는 요청 양식이 이미 검사했다."""
+    changed = {name: getattr(request, name) for name in request.model_fields_set}
+    for name, value in changed.items():
+        setattr(user, name, value)
     db.commit()
     db.refresh(user)
-    logger.info("설정 변경 user_id=%s daily_new_limit=%s", user.id, daily_new_limit)
+    logger.info("설정 변경 user_id=%s %s", user.id, changed)
     return user

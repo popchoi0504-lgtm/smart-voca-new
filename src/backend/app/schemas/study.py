@@ -4,18 +4,34 @@
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, Field, StrictInt
+from pydantic import BaseModel, Field, StrictInt, model_validator
 
 from app.schemas.auth import UserOut
 
 DAILY_NEW_LIMIT_MIN = 1
 DAILY_NEW_LIMIT_MAX = 50
+REVIEW_RATIO_PERCENT_MAX = 50  # 새 단어 진도를 늦추지 않도록 복습이 새 단어보다 많아지지 않게 한다
+EXAM_QUESTION_COUNT_MAX = 50
 
 
 class SettingsRequest(BaseModel):
-    """설정 변경 요청. StrictInt: "15" 같은 문자나 true 는 받지 않고 정수만 받는다."""
+    """설정 변경 요청. 바꾸고 싶은 칸만 보내면 되고, 안 보낸 칸은 그대로다. StrictInt: "15" 같은 문자나 true 는 받지 않고 정수만 받는다."""
 
-    daily_new_limit: StrictInt = Field(ge=DAILY_NEW_LIMIT_MIN, le=DAILY_NEW_LIMIT_MAX)
+    daily_new_limit: StrictInt | None = Field(default=None, ge=DAILY_NEW_LIMIT_MIN, le=DAILY_NEW_LIMIT_MAX)
+    review_ratio_percent: StrictInt | None = Field(default=None, ge=0, le=REVIEW_RATIO_PERCENT_MAX)
+    exam_question_count: StrictInt | None = Field(default=None, ge=1, le=EXAM_QUESTION_COUNT_MAX)
+    exam_direction: Literal["en_to_ko", "ko_to_en", "mixed"] | None = None
+    exam_format: Literal["short", "choice", "mixed"] | None = None
+
+    @model_validator(mode="after")
+    def require_something_to_change(self):
+        """빈 요청이나 값이 null 인 칸은 받지 않는다(null 로 설정을 지우는 기능은 없다)."""
+        if not self.model_fields_set:
+            raise ValueError("바꿀 설정을 하나 이상 보내 주세요.")
+        for name in self.model_fields_set:
+            if getattr(self, name) is None:
+                raise ValueError(f"{name} 값이 비어 있습니다.")
+        return self
 
 
 class UserResponse(BaseModel):

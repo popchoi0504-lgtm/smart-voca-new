@@ -83,6 +83,10 @@ def to_user_out(user: User) -> UserOut:
         avatar_color=user.avatar_color or auto_avatar_color(user.email),
         marketing_agreed=user.marketing_agreed,
         daily_new_limit=user.daily_new_limit,
+        review_ratio_percent=user.review_ratio_percent,
+        exam_question_count=user.exam_question_count,
+        exam_direction=user.exam_direction,
+        exam_format=user.exam_format,
         is_premium=is_premium,
         premium_until=to_kst(premium_until) if premium_until is not None else None,
     )

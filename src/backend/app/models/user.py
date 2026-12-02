@@ -25,6 +25,13 @@ class User(Base):
     # 하루에 배울 새 단어 수 설정 (기본 10, 1~50)
     daily_new_limit: Mapped[int] = mapped_column(SmallInteger, server_default="10")
 
+    # 복습 비율(%): 하루 학습량 중 복습 카드로 섞을 비율 (기본 30, 0~50. 0 이면 복습을 섞지 않음) — 설정 확장 설계서 2장
+    review_ratio_percent: Mapped[int] = mapped_column(SmallInteger, server_default="30")
+    # 시험 기본값: 시험 화면이 이 값으로 미리 채워진다(시험 전에 바꿔도 이번 시험에만 적용)
+    exam_question_count: Mapped[int] = mapped_column(SmallInteger, server_default="10")
+    exam_direction: Mapped[str] = mapped_column(Text, server_default="mixed")
+    exam_format: Mapped[str] = mapped_column(Text, server_default="mixed")
+
     # 이용권 만료 시각. 비어 있거나 과거면 무료 회원
     premium_until: Mapped[datetime | None] = mapped_column(UtcDateTime())
 
@@ -48,4 +55,8 @@ class User(Base):
         ),
         # 잘못된 값은 서버 코드가 틀려도 DB 가 막는다 (이름: ck_users_daily_new_limit_range)
         CheckConstraint("daily_new_limit BETWEEN 1 AND 50", name="daily_new_limit_range"),
+        CheckConstraint("review_ratio_percent BETWEEN 0 AND 50", name="review_ratio_percent_range"),
+        CheckConstraint("exam_question_count BETWEEN 1 AND 50", name="exam_question_count_range"),
+        CheckConstraint("exam_direction IN ('en_to_ko', 'ko_to_en', 'mixed')", name="exam_direction_allowed"),
+        CheckConstraint("exam_format IN ('short', 'choice', 'mixed')", name="exam_format_allowed"),
     )

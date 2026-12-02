@@ -101,6 +101,10 @@ class UserOut(BaseModel):
     avatar_color: str  # 고른 색, 없으면 이메일로 자동 배정한 색
     marketing_agreed: bool
     daily_new_limit: int
+    review_ratio_percent: int
+    exam_question_count: int
+    exam_direction: str
+    exam_format: str
     is_premium: bool
     premium_until: datetime | None
 

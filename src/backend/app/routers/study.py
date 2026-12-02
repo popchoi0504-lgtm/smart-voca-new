@@ -51,5 +51,5 @@ def review(body: FlashcardRequest, db: Session = Depends(get_db), current_user: 
 def update_settings(
     body: SettingsRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)
 ):
-    user = study_service.update_daily_new_limit(db, current_user, body.daily_new_limit)
+    user = study_service.update_settings(db, current_user, body)
     return UserResponse(user=auth_service.to_user_out(user))
