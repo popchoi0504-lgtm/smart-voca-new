@@ -1,0 +1,147 @@
+/* 2026-12-02 - smart-voca - 시험 화면 스타일 (이슈 #25) */
+/* 파일 위치: src/frontend/src/styles/exam.css */
+
+.exam-options {
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  border: 0;
+}
+
+.exam-options legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 700;
+}
+
+.exam-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.exam-options legend {
+  flex-basis: 100%;
+}
+
+/* 라디오 버튼을 알약 모양 선택지로 보이게 한다 */
+.exam-option {
+  position: relative;
+}
+
+.exam-option input,
+.exam-choice input {
+  position: absolute;
+  opacity: 0;
+}
+
+.exam-option span {
+  display: inline-block;
+  padding: 9px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.exam-option input:checked + span {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.exam-option input:focus-visible + span,
+.exam-choice input:focus-visible + span {
+  outline: 3px solid var(--color-lav-ink);
+  outline-offset: 2px;
+}
+
+/* 풀이 화면 */
+.exam-question {
+  text-align: center;
+}
+
+.exam-choices {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  text-align: left;
+}
+
+.exam-choice {
+  position: relative;
+  display: block;
+  padding: 13px 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-field);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.exam-choice.is-selected {
+  border-color: var(--color-primary);
+  font-weight: 700;
+}
+
+/* 결과 화면 */
+.exam-score {
+  text-align: center;
+  background: var(--color-lav);
+  color: var(--color-lav-ink);
+}
+
+.exam-score-number {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 56px;
+  font-weight: 800;
+}
+
+.exam-score-number span {
+  font-size: 22px;
+}
+
+.exam-score-detail {
+  margin: var(--space-1) 0 0;
+}
+
+.exam-review,
+.exam-history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exam-review-item,
+.exam-history-item {
+  padding: var(--space-2) 0;
+  border-top: 1px solid rgba(128, 128, 128, 0.25);
+}
+
+.exam-review-item p {
+  margin: 2px 0;
+}
+
+.exam-review-meta {
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.exam-review-prompt {
+  font-weight: 700;
+}
+
+.exam-correct-text {
+  color: var(--color-success);
+}
+
+.exam-history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.exam-history-item .hint-text {
+  margin: 0;
+}

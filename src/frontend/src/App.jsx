@@ -6,6 +6,7 @@ import AppShell from './components/AppShell'
 import ProtectedRoute from './components/ProtectedRoute'
 import { PrivacyPage, TermsPage } from './legal/LegalDocs'
 import SourceNotice from './components/SourceNotice'
+import ExamPage from './pages/ExamPage'
 import FavoritesPage from './pages/FavoritesPage'
 import FavoriteStudyPage from './pages/FavoriteStudyPage'
 import FlashcardPage from './pages/FlashcardPage'
@@ -32,6 +33,7 @@ export default function App() {
         <Route path="/study" element={<ProtectedRoute><FlashcardPage /></ProtectedRoute>} />
         <Route path="/quiz" element={<ProtectedRoute><QuizPage /></ProtectedRoute>} />
         <Route path="/quiz/check" element={<ProtectedRoute><QuizPage /></ProtectedRoute>} />
+        <Route path="/exam" element={<ProtectedRoute><ExamPage /></ProtectedRoute>} />
         <Route path="/favorites" element={<ProtectedRoute><FavoritesPage /></ProtectedRoute>} />
         <Route path="/favorites/study" element={<ProtectedRoute><FavoriteStudyPage /></ProtectedRoute>} />
         <Route path="/my-words" element={<ProtectedRoute><MyWordsPage /></ProtectedRoute>} />

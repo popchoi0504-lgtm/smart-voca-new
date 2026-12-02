@@ -12,6 +12,7 @@ import './styles/home.css'
 import './styles/profile.css'
 import './styles/legal.css'
 import './styles/teacher.css'
+import './styles/exam.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
