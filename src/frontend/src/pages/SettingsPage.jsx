@@ -6,9 +6,10 @@ import { Link, useSearchParams } from 'react-router-dom'
 
 import { changePassword, getPlanSummary, updateMarketingConsent, updateProfile, withdrawAccount } from '../api/profile'
 import { fieldErrorsOf } from '../api/client'
-import { updateDailyNewLimit } from '../api/study'
+import { updateSettings } from '../api/study'
 import { useAuth } from '../auth/AuthContext'
 import Avatar, { AVATAR_COLORS } from '../components/Avatar'
+import OptionGroup, { DIRECTIONS, FORMATS } from '../components/ExamOptionGroup'
 import FormField from '../components/FormField'
 
 const WITHDRAW_CONFIRM_TEXT = '탈퇴합니다' // 서버도 같은 문구를 다시 검사한다
@@ -137,19 +138,24 @@ function PlanSection() {
 function StudySection() {
   const { user, setUser } = useAuth()
   const [limitText, setLimitText] = useState(String(user.daily_new_limit))
-  const [clientError, setClientError] = useState('')
+  const [ratioText, setRatioText] = useState(String(user.review_ratio_percent))
+  const [clientError, setClientError] = useState({})
   const form = useSubmit()
 
   function handleSubmit(event) {
     event.preventDefault()
-    setClientError('')
-    // 입력칸의 값은 글자라서 정수로 바꾼다. 범위(1~50)의 최종 검사는 서버가 한다
-    const value = Number(limitText)
-    if (limitText.trim() === '' || !Number.isInteger(value)) {
-      setClientError('1~50 사이의 정수를 입력해 주세요.')
-      return
-    }
-    form.submit(async () => setUser(await updateDailyNewLimit(value)), '저장했어요.')
+    // 입력칸의 값은 글자라서 정수로 바꾼다. 범위의 최종 검사는 서버가 한다
+    const limit = Number(limitText)
+    const ratio = Number(ratioText)
+    const errors = {}
+    if (limitText.trim() === '' || !Number.isInteger(limit)) errors.daily_new_limit = '1~50 사이의 정수를 입력해 주세요.'
+    if (ratioText.trim() === '' || !Number.isInteger(ratio)) errors.review_ratio_percent = '0~50 사이의 정수를 입력해 주세요.'
+    setClientError(errors)
+    if (Object.keys(errors).length > 0) return
+    form.submit(
+      async () => setUser(await updateSettings({ daily_new_limit: limit, review_ratio_percent: ratio })),
+      '저장했어요.',
+    )
   }
 
   return (
@@ -161,9 +167,63 @@ function StudySection() {
         type="number"
         value={limitText}
         onChange={(event) => setLimitText(event.target.value)}
-        error={clientError || form.fieldErrors.daily_new_limit}
+        error={clientError.daily_new_limit || form.fieldErrors.daily_new_limit}
         hint="1~50개. 한 번에는 최대 10개씩 보여 드려요."
       />
+      <FormField
+        label="복습 비율(%)"
+        name="review_ratio_percent"
+        type="number"
+        value={ratioText}
+        onChange={(event) => setRatioText(event.target.value)}
+        error={clientError.review_ratio_percent || form.fieldErrors.review_ratio_percent}
+        hint="0~50%. 하루 학습량 중 이 비율만큼 전날 단어·자주 틀린 단어를 복습 카드로 섞어요. 0이면 섞지 않아요."
+      />
+      <Messages errorMessage={form.errorMessage} savedMessage={form.savedMessage} />
+      <button className="btn btn-primary" type="submit" disabled={form.isSubmitting}>
+        {form.isSubmitting ? '저장 중…' : '저장'}
+      </button>
+    </form>
+  )
+}
+
+/** 시험 기본값: 시험 화면이 이 값으로 시작한다(시험 전에 바꿔도 그 시험에만 적용) — VOCA-FR-061 */
+function ExamDefaultsSection() {
+  const { user, setUser } = useAuth()
+  const [countText, setCountText] = useState(String(user.exam_question_count))
+  const [direction, setDirection] = useState(user.exam_direction)
+  const [format, setFormat] = useState(user.exam_format)
+  const [clientError, setClientError] = useState('')
+  const form = useSubmit()
+
+  function handleSubmit(event) {
+    event.preventDefault()
+    const count = Number(countText)
+    if (countText.trim() === '' || !Number.isInteger(count)) {
+      setClientError('1~50 사이의 정수를 입력해 주세요.')
+      return
+    }
+    setClientError('')
+    form.submit(
+      async () => setUser(await updateSettings({ exam_question_count: count, exam_direction: direction, exam_format: format })),
+      '저장했어요.',
+    )
+  }
+
+  return (
+    <form className="card form" onSubmit={handleSubmit}>
+      <h2>시험 기본값</h2>
+      <FormField
+        label="문제 수"
+        name="exam_question_count"
+        type="number"
+        value={countText}
+        onChange={(event) => setCountText(event.target.value)}
+        error={clientError || form.fieldErrors.exam_question_count}
+        hint="1~50개. 시험 화면을 열면 이 값으로 시작해요."
+      />
+      <OptionGroup legend="출제 방향" name="exam_direction" options={DIRECTIONS} value={direction} onChange={setDirection} />
+      <OptionGroup legend="문제 형식" name="exam_format" options={FORMATS} value={format} onChange={setFormat} />
       <Messages errorMessage={form.errorMessage} savedMessage={form.savedMessage} />
       <button className="btn btn-primary" type="submit" disabled={form.isSubmitting}>
         {form.isSubmitting ? '저장 중…' : '저장'}
@@ -394,6 +454,7 @@ export default function SettingsPage() {
       </div>
       <div id="settings-panel-study" role="tabpanel" aria-labelledby="settings-tab-study" hidden={activeTab !== 'study'}>
         <StudySection />
+        <ExamDefaultsSection />
         <ConsentSection />
       </div>
       <div id="settings-panel-security" role="tabpanel" aria-labelledby="settings-tab-security" hidden={activeTab !== 'security'}>

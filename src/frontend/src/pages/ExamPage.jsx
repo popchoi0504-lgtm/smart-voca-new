@@ -3,44 +3,24 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import { getExam, getExams, startExam, submitExam } from '../api/exams'
+import { useAuth } from '../auth/AuthContext'
 import ExamResult, { formatDateTime } from '../components/ExamResult'
+import OptionGroup, { DIRECTIONS, FORMATS } from '../components/ExamOptionGroup'
 
-const DIRECTIONS = [
-  { value: 'mixed', label: '섞어서' },
-  { value: 'en_to_ko', label: '영어 → 한글' },
-  { value: 'ko_to_en', label: '한글 → 영어' },
-]
-const FORMATS = [
-  { value: 'mixed', label: '섞어서' },
-  { value: 'short', label: '단답형' },
-  { value: 'choice', label: '4지선다' },
-]
 const SCOPES = [
   { value: 'all', label: '내 단어 + 공부한 단어' },
   { value: 'my', label: '내 단어만' },
   { value: 'learned', label: '공부한 단어만' },
 ]
 
-/** 라디오 버튼 묶음: 한 가지만 고르는 선택지 */
-function OptionGroup({ legend, name, options, value, onChange }) {
-  return (
-    <fieldset className="exam-options">
-      <legend>{legend}</legend>
-      {options.map((option) => (
-        <label key={option.value} className="exam-option">
-          <input type="radio" name={name} value={option.value} checked={value === option.value}
-            onChange={() => onChange(option.value)} />
-          <span>{option.label}</span>
-        </label>
-      ))}
-    </fieldset>
-  )
-}
-
 export default function ExamPage() {
+  const { user } = useAuth()
   const [stage, setStage] = useState('setup') // setup | taking | result
-  const [options, setOptions] = useState({ question_count: 10, direction: 'mixed', format: 'mixed', scope: 'all' })
-  const [countText, setCountText] = useState('10')
+  // 설정에 저장해 둔 시험 기본값으로 미리 채운다(VOCA-FR-061). 여기서 바꾼 값은 이번 시험에만 쓰고 저장하지 않는다
+  const [options, setOptions] = useState({
+    question_count: user.exam_question_count, direction: user.exam_direction, format: user.exam_format, scope: 'all',
+  })
+  const [countText, setCountText] = useState(String(user.exam_question_count))
   const [exam, setExam] = useState(null) // 풀고 있는 시험 (startExam 응답)
   const [current, setCurrent] = useState(0) // 지금 보는 문제의 순서(0부터)
   const [answers, setAnswers] = useState({}) // { item_id: 답 }
