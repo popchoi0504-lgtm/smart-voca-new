@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.timeutil import KST, now_utc
+from app.core_logic.day_plan import day_of_position
 from app.core_logic.quality import flashcard_quality
 from app.core_logic.sm2 import Sm2State, calculate_next
 from app.models.review_log import ReviewLog
@@ -129,6 +130,7 @@ def submit_flashcard(db: Session, user: User, word_id: int, rating: str) -> Flas
     db.add(ReviewLog(
         user_id=user.id, word_id=word_id, activity_type="flashcard", result=rating, max_hint_level=0,
         sm2_quality=quality, reviewed_at=now, study_date=today,
+        day_number=day_of_position(word.frequency_rank, user.daily_new_limit),  # 이 단어가 속한 일차(FR-014)
     ))
     try:
         db.commit()  # 두 표가 함께 저장되거나, 함께 저장되지 않는다

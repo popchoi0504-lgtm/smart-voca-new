@@ -28,6 +28,9 @@ class ReviewLog(Base):
     # SM-2 에 반영한 점수. 변환 규칙이 나중에 바뀌어도 "그때 점수"를 확인할 수 있다
     sm2_quality: Mapped[int] = mapped_column(SmallInteger)
 
+    # 그 단어가 속한 일차(기록할 당시의 하루 학습량 기준, N일차 진도 설계서 2·4장). 일차 기능 이전의 옛 기록과 퀴즈 기록은 비어 있다
+    day_number: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+
     reviewed_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=now_utc, server_default=func.now())
     # 학습한 한국 날짜 (연속 학습일 계산용)
     study_date: Mapped[date] = mapped_column(Date)
@@ -46,4 +49,5 @@ class ReviewLog(Base):
         ),
         CheckConstraint("max_hint_level BETWEEN 0 AND 3", name="max_hint_level_range"),
         CheckConstraint("sm2_quality BETWEEN 0 AND 5", name="sm2_quality_range"),
+        CheckConstraint("day_number IS NULL OR day_number >= 1", name="day_number_positive"),
     )
