@@ -17,8 +17,10 @@ from app.models.review_log import ReviewLog
 from app.models.user import User
 from app.models.user_word import UserWord
 from app.models.word import Word
+from app.services import day_session_service
 from app.schemas.progress import (
     CalendarDay,
+    DayProgress,
     CalendarResponse,
     LearnedWordItem,
     LearnedWordsResponse,
@@ -48,6 +50,7 @@ def get_summary(db: Session, user: User) -> ProgressSummaryResponse:
         ).where(UserWord.user_id == user.id)
     ).one()
     total_word_count = db.scalar(select(func.count()).select_from(Word))
+    day = day_session_service.get_day_summary(db, user)  # N일차 진도 현황(VOCA-FR-031)
 
     return ProgressSummaryResponse(
         today=TodayProgress(date=today, reviewed_count=reviewed_count, new_learned_count=new_learned_count),
@@ -59,6 +62,7 @@ def get_summary(db: Session, user: User) -> ProgressSummaryResponse:
             learning_count=total_learned_count - familiar_count,
             familiar_count=familiar_count,
         ),
+        day=DayProgress(current_day=day.current_day, total_days=day.total_days, finished=day.finished),
     )
 
 

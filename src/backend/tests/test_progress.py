@@ -97,6 +97,8 @@ def test_empty_user_shows_zeros(client, now):
         "total_word_count": WORD_COUNT,
         "current_streak_days": 0,
         "mastery": {"new_count": WORD_COUNT, "learning_count": 0, "familiar_count": 0},
+        # N일차 진도 현황(VOCA-FR-031): 아무것도 안 배웠으면 1일차, 총 일차는 하루 학습량(기본 10)으로 올림
+        "day": {"current_day": 1, "total_days": -(-WORD_COUNT // 10), "finished": False},
     }
 
 

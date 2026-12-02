@@ -8,9 +8,10 @@ from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.models.user import User
 from app.schemas.study import (
-    FlashcardRequest, FlashcardResponse, NewWordsResponse, SettingsRequest, TodayResponse, UserResponse,
+    FlashcardRequest, FlashcardResponse, NewWordsResponse, SessionResponse, SettingsRequest, TodayResponse,
+    UserResponse,
 )
-from app.services import auth_service, study_service
+from app.services import auth_service, day_session_service, study_service
 
 # 두 주소 묶음(/study, /me)을 한 파일에 둔다: 둘 다 "내 학습"에 관한 API 이고 모두 로그인 필요
 study_router = APIRouter(prefix="/study", tags=["학습"])
@@ -34,6 +35,16 @@ def new_words(
 @study_router.post("/flashcard", response_model=FlashcardResponse)
 def flashcard(body: FlashcardRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     return study_service.submit_flashcard(db, current_user, body.word_id, body.rating)
+
+
+@study_router.get("/session", response_model=SessionResponse)
+def session(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return day_session_service.get_session(db, current_user)
+
+
+@study_router.post("/review", response_model=FlashcardResponse)
+def review(body: FlashcardRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return day_session_service.review_word(db, current_user, body.word_id, body.rating)
 
 
 @me_router.patch("/settings", response_model=UserResponse)

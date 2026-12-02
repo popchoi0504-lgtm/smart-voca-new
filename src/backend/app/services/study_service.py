@@ -36,6 +36,11 @@ def _plan_word_limit(db: Session, user: User, moment: datetime) -> int:
     return get_settings().free_word_limit
 
 
+def get_plan_word_limit(db: Session, user: User, moment: datetime) -> int:
+    """다른 서비스(일차 계산 등)가 요금제 범위를 알아야 할 때 쓰는 공개 함수."""
+    return _plan_word_limit(db, user, moment)
+
+
 def _unlearned_in_plan(user_id: int, plan_limit: int):
     """"요금제 범위 안에서 이 회원이 아직 학습하지 않은 단어" 조건. 행이 없으면 새 단어 (DD-3)."""
     learned = exists().where(UserWord.user_id == user_id, UserWord.word_id == Word.id)

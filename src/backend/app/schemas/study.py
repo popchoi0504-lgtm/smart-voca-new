@@ -58,3 +58,30 @@ class FlashcardResponse(BaseModel):
     sm2_quality: int
     interval_days: int
     next_review_date: date
+
+
+class SessionCard(BaseModel):
+    """오늘의 암기 카드 한 장. kind 로 새 단어인지 복습인지 알려 준다(N일차 진도 설계서 5장)."""
+
+    word_id: int
+    headword: str
+    part_of_speech: str
+    meaning_ko: str
+    example_en: str
+    example_ko: str
+    frequency_rank: int
+    kind: Literal["new", "review_recent", "review_wrong"]  # 새 단어 / 전날 단어 복습 / 자주 틀린 단어 복습
+    day_number: int  # 이 단어가 속한 일차(지금의 하루 학습량 기준)
+
+
+class SessionResponse(BaseModel):
+    today: date
+    current_day: int | None  # 아직 안 배운 단어가 있는 가장 앞 일차. 전부 배웠으면 None
+    total_days: int
+    learned_count: int
+    total_count: int  # 요금제 범위 안의 전체 단어 수
+    finished: bool
+    daily_new_limit: int
+    new_count: int
+    review_count: int
+    cards: list[SessionCard]

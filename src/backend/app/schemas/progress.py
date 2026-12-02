@@ -18,12 +18,21 @@ class MasteryCounts(BaseModel):
     familiar_count: int
 
 
+class DayProgress(BaseModel):
+    """N일차 진도 현황(VOCA-FR-031). 요금제 범위 안의 단어를 하루 학습량씩 자른 기준이다."""
+
+    current_day: int | None  # 전부 배웠거나 단어가 없으면 None
+    total_days: int
+    finished: bool
+
+
 class ProgressSummaryResponse(BaseModel):
     today: TodayProgress
     total_learned_count: int
     total_word_count: int
     current_streak_days: int
     mastery: MasteryCounts
+    day: DayProgress
 
 
 class LearnedWordItem(BaseModel):
