@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { ApiError } from '../api/client'
-import { getNewWords, getToday, submitFlashcard } from '../api/study'
+import { getSession, getToday, submitFlashcard, submitReview } from '../api/study'
 import FavoriteButton from '../components/FavoriteButton'
 import SpeakButton from '../components/SpeakButton'
 import useFavoriteIds from '../favorites/useFavoriteIds'
@@ -16,8 +16,16 @@ const RATINGS = [
   { value: 'know', label: '알았음' },
 ]
 
+// 카드 종류별 라벨 (새 단어 / 복습)
+const KIND_LABELS = {
+  new: '새 단어',
+  review_recent: '복습 · 전날 단어',
+  review_wrong: '복습 · 자주 틀린 단어',
+}
+
 export default function FlashcardPage() {
-  const [words, setWords] = useState(null) // 이번 세션의 단어 목록 (null 이면 불러오는 중)
+  const [words, setWords] = useState(null) // 이번 세션의 카드 목록 (null 이면 불러오는 중)
+  const [dayInfo, setDayInfo] = useState(null) // { current_day, total_days } 일차 안내
   const [index, setIndex] = useState(0) // 지금 몇 번째 카드인지
   const [isFlipped, setIsFlipped] = useState(false) // 뒷면(뜻)을 보고 있는지
   const [isSending, setIsSending] = useState(false)
@@ -25,8 +33,17 @@ export default function FlashcardPage() {
   const [hasMore, setHasMore] = useState(false) // 세션을 마친 뒤 더 배울 새 단어가 남았는지
   const favorites = useFavoriteIds() // 별표(즐겨찾기) 상태
 
+  function loadSession() {
+    getSession()
+      .then((session) => {
+        setDayInfo({ current_day: session.current_day, total_days: session.total_days, finished: session.finished })
+        setWords(session.cards)
+      })
+      .catch((error) => setErrorMessage(error.message))
+  }
+
   useEffect(() => {
-    getNewWords(10).then(setWords).catch((error) => setErrorMessage(error.message))
+    loadSession()
   }, [])
 
   // 세션을 모두 마치면 오늘 남은 목표를 다시 물어봐서 "이어서 하기" 버튼을 보여줄지 정한다
@@ -47,7 +64,9 @@ export default function FlashcardPage() {
     setErrorMessage('')
     setIsSending(true)
     try {
-      await submitFlashcard(words[index].word_id, rating)
+      // 새 단어는 "처음 배우기", 복습 카드는 "복습 일정 갱신"으로 보낸다
+      if (words[index].kind === 'new') await submitFlashcard(words[index].word_id, rating)
+      else await submitReview(words[index].word_id, rating)
     } catch (error) {
       // 이미 학습한 카드(409)는 성공처럼 다음 카드로 넘어간다 (인터페이스 정의서 3.1)
       if (!(error instanceof ApiError && error.code === 'WORD_ALREADY_LEARNED')) {
@@ -65,7 +84,7 @@ export default function FlashcardPage() {
     setWords(null)
     setIndex(0)
     setHasMore(false)
-    getNewWords(10).then(setWords).catch((error) => setErrorMessage(error.message))
+    loadSession()
   }
 
   if (errorMessage && words === null) {
@@ -82,22 +101,29 @@ export default function FlashcardPage() {
     return (
       <main className="page">
         <h1 className="page-title">새 단어</h1>
-        <p className="notice">지금 배울 새 단어가 없어요.</p>
+        <p className="notice">
+          {dayInfo?.finished ? '준비된 단어를 모두 배웠어요! 🎉' : '지금 배울 새 단어가 없어요.'}
+        </p>
         <Link className="btn" to="/">오늘 할 것으로</Link>
       </main>
     )
   }
 
+  const newWords = words.filter((item) => item.kind === 'new')
+  const reviewCount = words.length - newWords.length
+
   if (isFinished) {
     return (
       <main className="page">
         <h1 className="page-title">수고했어요! 🎉</h1>
-        <p className="page-subtitle">새 단어 {words.length}개를 배웠어요. 내일 복습 목록에 나와요.</p>
+        <p className="page-subtitle">
+          새 단어 {newWords.length}개{reviewCount > 0 && `와 복습 ${reviewCount}개`}를 마쳤어요. 내일 복습 목록에 나와요.
+        </p>
         <div className="button-row">
           {/* 방금 배운 단어를 바로 확인한다. 건너뛰어도 되고, 복습 일정은 바뀌지 않는 연습이다 */}
-          <Link className="btn btn-primary" to="/quiz/check" state={{ wordIds: words.map((item) => item.word_id) }}>
+          {newWords.length > 0 && <Link className="btn btn-primary" to="/quiz/check" state={{ wordIds: newWords.map((item) => item.word_id) }}>
             바로 확인 퀴즈
-          </Link>
+          </Link>}
           {hasMore && <button className="btn btn-primary" type="button" onClick={startNextSession}>이어서 더 배우기</button>}
           <Link className="btn" to="/">오늘 할 것으로</Link>
         </div>
@@ -108,7 +134,11 @@ export default function FlashcardPage() {
   const word = words[index]
   return (
     <main className="page">
-      <p className="page-subtitle">{index + 1} / {words.length}</p>
+      <p className="page-subtitle">
+        {dayInfo?.current_day != null && `${dayInfo.current_day}일차 / 총 ${dayInfo.total_days}일차 · `}
+        {index + 1} / {words.length}
+      </p>
+      <p className={`card-kind card-kind-${word.kind === 'new' ? 'new' : 'review'}`}>{KIND_LABELS[word.kind]}</p>
       <section className="card flashcard" aria-live="polite">
         {/* 별표는 카드 오른쪽 위 모서리 */}
         <span className="card-star">

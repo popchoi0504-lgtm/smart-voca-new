@@ -796,3 +796,21 @@ a.btn-primary {
 .my-word-form, .my-word-csv { margin-bottom: 16px; }
 .my-word-search { display: flex; gap: 8px; margin: 16px 0; }
 .my-word-search input { flex: 1; min-width: 0; }
+
+/* 카드 종류 라벨 (새 단어 / 복습) — N일차 진도 설계서 6장 */
+.card-kind {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.card-kind-new {
+  background: var(--color-card);
+  color: var(--color-text);
+}
+.card-kind-review {
+  background: #fff3e0;
+  color: #b45309;
+}

@@ -2,7 +2,7 @@
 // 파일 위치: src/frontend/src/api/progress.js
 import { apiFetch } from './client'
 
-/** { today, total_learned_count, total_word_count, current_streak_days, mastery } */
+/** { today, total_learned_count, total_word_count, current_streak_days, mastery, day: { current_day, total_days, finished } } */
 export function getProgressSummary() {
   return apiFetch('/progress/summary')
 }

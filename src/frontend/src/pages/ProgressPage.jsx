@@ -47,7 +47,7 @@ export default function ProgressPage() {
 }
 
 function ProgressContent({ summary, calendar }) {
-  const { today, total_learned_count: learned, total_word_count: total, current_streak_days: streak, mastery } = summary
+  const { today, total_learned_count: learned, total_word_count: total, current_streak_days: streak, mastery, day } = summary
   const learnedPercent = percent(learned, total)
   const [isListOpen, setIsListOpen] = useState(false)
 
@@ -74,6 +74,17 @@ function ProgressContent({ summary, calendar }) {
           <span>그중 새로 배운 단어</span>
           <strong>{today.new_learned_count}개</strong>
         </div>
+      </section>
+
+      <section className="card">
+        <h2 className="section-title">진도 현황</h2>
+        <div className="status-row">
+          <span>현재 진도</span>
+          <strong>
+            {day.finished ? '모두 완료 🎉' : day.total_days === 0 ? '-' : `${day.current_day}일차 / 총 ${day.total_days}일차`}
+          </strong>
+        </div>
+        <p className="hint-text">하루 학습량 기준으로 단어를 나눈 진도예요. 학습량을 바꾸면 일차도 함께 바뀌어요.</p>
       </section>
 
       <section className="card">
