@@ -10,6 +10,7 @@ from app.core.errors import AppError
 from app.core.security import hash_password, verify_password
 from app.core.timeutil import now_utc, to_kst
 from app.models.ai_usage import AiUsage
+from app.models.exam import Exam, ExamItem
 from app.models.my_word import MyWord
 from app.models.review_log import ReviewLog
 from app.models.user import User
@@ -82,6 +83,8 @@ def withdraw(db: Session, user: User, password: str) -> None:
     db.execute(delete(UserWord).where(UserWord.user_id == user_id))
     db.execute(delete(ReviewLog).where(ReviewLog.user_id == user_id))
     db.execute(delete(AiUsage).where(AiUsage.user_id == user_id))
+    db.execute(delete(ExamItem).where(ExamItem.user_id == user_id))  # 시험 문항 → 시험 순서로(문항이 시험을 가리키므로)
+    db.execute(delete(Exam).where(Exam.user_id == user_id))
     db.execute(delete(MyWord).where(MyWord.user_id == user_id))  # 직접 등록한 내 단어도 개인 데이터라 함께 지운다
     user.email = f"deleted-{user_id}@{DELETED_EMAIL_DOMAIN}"  # UNIQUE 를 지키려 회원마다 다르게
     user.password_hash = UNUSABLE_PASSWORD_HASH
