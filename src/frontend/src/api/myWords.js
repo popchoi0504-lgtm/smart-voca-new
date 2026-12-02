@@ -33,3 +33,18 @@ export function getMyWordStudy() {
 export function reviewMyWord(id, rating) {
   return apiFetch(`/my-words/${id}/review`, { method: 'POST', body: { rating } })
 }
+
+/**
+ * 내 단어 오늘의 암기 세션: 새 단어 + 복습 카드 (VOCA-FR-011·013).
+ * { current_day, total_days, learned_count, total_count, finished, new_count, review_count,
+ *   cards: [{ my_word_id, headword, meaning_ko, kind: 'new'|'review_recent'|'review_wrong', day_number }] }
+ */
+export function getMyWordSession() {
+  return apiFetch('/my-words/session')
+}
+
+/** { current_day, total_days, learned_count, total_count, finished } 내 단어 진도 현황 (VOCA-FR-031) */
+export function getMyWordProgress() {
+  return apiFetch('/my-words/progress')
+}
+

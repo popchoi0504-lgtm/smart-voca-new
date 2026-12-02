@@ -12,7 +12,9 @@ from app.core.errors import AppError
 from app.core.timeutil import KST, now_utc, to_kst, today_kst
 from app.core_logic.quality import flashcard_quality
 from app.core_logic.sm2 import Sm2State, calculate_next
+from app.core_logic.day_plan import day_of_position
 from app.models.my_word import MyWord
+from app.models.my_word_review_log import MyWordReviewLog
 from app.models.user import User
 from app.schemas.my_word import (
     MyWordCsvResponse, MyWordListResponse, MyWordOut, MyWordRequest, MyWordReviewResponse, MyWordStudyItem,
@@ -143,11 +145,18 @@ def review_word(db: Session, user: User, word_id: int, rating: str) -> MyWordRev
     """평가(몰랐음/애매함/알았음)를 SM-2 로 계산해 다음 복습일을 정한다. 공용 학습과 같은 규칙을 그대로 쓴다."""
     word = _get_own(db, user, word_id)
     now = now_utc()
-    new_state = calculate_next(
-        Sm2State(word.repetitions, word.interval_days, word.ease_factor), flashcard_quality(rating)
-    )
+    quality = flashcard_quality(rating)
+    new_state = calculate_next(Sm2State(word.repetitions, word.interval_days, word.ease_factor), quality)
     word.repetitions, word.interval_days, word.ease_factor = new_state.repetitions, new_state.interval_days, new_state.ease_factor
     word.next_review_date = now.astimezone(KST).date() + timedelta(days=new_state.interval_days)
     word.last_reviewed_at = now
+    # 암기 이력(FR-014): 누가·언제·어느 단어·몇 일차. 단어를 지워도 남도록 영단어는 복사해 둔다
+    # (순서 계산은 서비스끼리 순환 import 를 피하려고 여기서 직접 센다)
+    position = db.scalar(select(func.count()).select_from(MyWord).where(MyWord.user_id == user.id, MyWord.id <= word.id)) or 1
+    db.add(MyWordReviewLog(
+        user_id=user.id, my_word_id=word.id, headword=word.headword, result=rating,
+        day_number=day_of_position(position, user.daily_new_limit), sm2_quality=quality,
+        reviewed_at=now, study_date=now.astimezone(KST).date(),
+    ))
     db.commit()
     return MyWordReviewResponse(id=word.id, interval_days=word.interval_days, next_review_date=word.next_review_date)

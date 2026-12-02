@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import { getMyWordStudy, reviewMyWord } from '../api/myWords'
+import { getMyWordSession, reviewMyWord } from '../api/myWords'
 import SpeakButton from '../components/SpeakButton'
 
 const RATINGS = [
@@ -12,8 +12,15 @@ const RATINGS = [
   { value: 'know', label: '알았음' },
 ]
 
+// 카드 종류별 라벨 (새 단어 / 복습)
+const KIND_LABELS = {
+  new: '새 단어',
+  review_recent: '복습 · 전날 단어',
+  review_wrong: '복습 · 자주 몰랐던 단어',
+}
+
 export default function MyWordsStudyPage() {
-  const [study, setStudy] = useState(null) // { due_total, items } (null 이면 불러오는 중)
+  const [study, setStudy] = useState(null) // 오늘의 세션 { current_day, total_days, finished, cards, ... } (null 이면 불러오는 중)
   const [index, setIndex] = useState(0)
   const [isFlipped, setIsFlipped] = useState(false)
   const [isSending, setIsSending] = useState(false)
@@ -23,7 +30,7 @@ export default function MyWordsStudyPage() {
     setStudy(null)
     setIndex(0)
     setIsFlipped(false)
-    getMyWordStudy().then(setStudy).catch((error) => setErrorMessage(error.message))
+    getMyWordSession().then(setStudy).catch((error) => setErrorMessage(error.message))
   }
   useEffect(loadRound, [])
 
@@ -31,7 +38,7 @@ export default function MyWordsStudyPage() {
     setErrorMessage('')
     setIsSending(true)
     try {
-      await reviewMyWord(study.items[index].id, rating)
+      await reviewMyWord(study.cards[index].my_word_id, rating)
       setIsFlipped(false)
       setIndex(index + 1)
     } catch (error) {
@@ -46,11 +53,17 @@ export default function MyWordsStudyPage() {
   }
   if (study === null) return <main className="page"><p>불러오는 중…</p></main>
 
-  if (study.items.length === 0) {
+  if (study.cards.length === 0) {
     return (
       <main className="page">
         <h1 className="page-title">내 단어 공부</h1>
-        <p className="notice">오늘 공부할 내 단어가 없어요. 단어를 등록하거나, 복습 날짜가 오면 다시 오세요.</p>
+        <p className="notice">
+          {study.finished
+            ? '등록한 내 단어를 모두 배웠어요! 🎉'
+            : study.total_count === 0
+              ? '아직 등록한 내 단어가 없어요. 단어를 먼저 등록해 보세요.'
+              : '오늘 목표를 모두 채웠어요. 내일 다시 오세요.'}
+        </p>
         <div className="button-row">
           <Link className="btn btn-primary" to="/my-words">내 단어 등록하러 가기</Link>
           <Link className="btn" to="/">홈으로</Link>
@@ -59,14 +72,18 @@ export default function MyWordsStudyPage() {
     )
   }
 
-  if (index >= study.items.length) {
-    const remaining = study.due_total - study.items.length
+  const newCount = study.cards.filter((card) => card.kind === 'new').length
+  const reviewCount = study.cards.length - newCount
+
+  if (index >= study.cards.length) {
     return (
       <main className="page">
         <h1 className="page-title">수고했어요! 🎉</h1>
-        <p className="page-subtitle">내 단어 {study.items.length}개를 공부했어요. 다음 복습 날짜는 단어마다 자동으로 정해졌어요.</p>
+        <p className="page-subtitle">
+          새 단어 {newCount}개{reviewCount > 0 && `와 복습 ${reviewCount}개`}를 공부했어요. 다음 복습 날짜는 단어마다 자동으로 정해졌어요.
+        </p>
         <div className="button-row">
-          {remaining > 0 && <button className="btn btn-primary" type="button" onClick={loadRound}>이어서 공부 (남은 {remaining}개)</button>}
+          {!study.finished && <button className="btn btn-primary" type="button" onClick={loadRound}>이어서 공부</button>}
           <Link className="btn" to="/my-words">내 단어 목록</Link>
           <Link className="btn" to="/">홈으로</Link>
         </div>
@@ -74,10 +91,14 @@ export default function MyWordsStudyPage() {
     )
   }
 
-  const word = study.items[index]
+  const word = study.cards[index]
   return (
     <main className="page">
-      <p className="page-subtitle">{index + 1} / {study.items.length} (오늘 남은 단어 {study.due_total - index}개)</p>
+      <p className="page-subtitle">
+        {study.current_day != null && `${study.current_day}일차 / 총 ${study.total_days}일차 · `}
+        {index + 1} / {study.cards.length}
+      </p>
+      <p className={`card-kind card-kind-${word.kind === 'new' ? 'new' : 'review'}`}>{KIND_LABELS[word.kind]}</p>
       <section className="card flashcard" aria-live="polite">
         <p className="flashcard-word">{word.headword} <SpeakButton text={word.headword} /></p>
         {isFlipped && <p className="flashcard-meaning">{word.meaning_ko}</p>}

@@ -85,3 +85,36 @@ class MyWordReviewResponse(BaseModel):
     id: int
     interval_days: int
     next_review_date: date
+
+
+class MyWordSessionCard(BaseModel):
+    """내 단어 암기 카드 한 장. kind 로 새 단어인지 복습인지 알려 준다."""
+
+    my_word_id: int
+    headword: str
+    meaning_ko: str
+    kind: Literal["new", "review_recent", "review_wrong"]
+    day_number: int  # 이 단어가 속한 일차(등록 순서 기준)
+
+
+class MyWordSessionResponse(BaseModel):
+    today: date
+    current_day: int | None
+    total_days: int
+    learned_count: int
+    total_count: int
+    finished: bool
+    daily_new_limit: int
+    new_count: int
+    review_count: int
+    cards: list[MyWordSessionCard]
+
+
+class MyWordProgressResponse(BaseModel):
+    """내 단어 진도 현황(VOCA-FR-031)."""
+
+    current_day: int | None
+    total_days: int
+    learned_count: int
+    total_count: int
+    finished: bool

@@ -9,9 +9,9 @@ from app.core.dependencies import get_current_user
 from app.models.user import User
 from app.schemas.my_word import (
     MyWordCsvRequest, MyWordCsvResponse, MyWordListResponse, MyWordOut, MyWordRequest, MyWordReviewRequest,
-    MyWordReviewResponse, MyWordStudyResponse,
+    MyWordProgressResponse, MyWordReviewResponse, MyWordSessionResponse, MyWordStudyResponse,
 )
-from app.services import my_word_service
+from app.services import my_word_day_service, my_word_service
 
 router = APIRouter(prefix="/my-words", tags=["내 단어"])
 
@@ -33,6 +33,16 @@ def create_word(body: MyWordRequest, db: Session = Depends(get_db), current_user
 @router.post("/import", response_model=MyWordCsvResponse)
 def import_csv(body: MyWordCsvRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     return my_word_service.import_csv(db, current_user, body.csv_text)
+
+
+@router.get("/session", response_model=MyWordSessionResponse)
+def session(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return my_word_day_service.get_session(db, current_user)
+
+
+@router.get("/progress", response_model=MyWordProgressResponse)
+def progress(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return my_word_day_service.get_progress(db, current_user)
 
 
 @router.get("/study", response_model=MyWordStudyResponse)

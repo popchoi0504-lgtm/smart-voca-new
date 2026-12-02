@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { ApiError } from '../api/client'
-import { createMyWord, deleteMyWord, getMyWords, importMyWordsCsv, updateMyWord } from '../api/myWords'
+import { createMyWord, deleteMyWord, getMyWordProgress, getMyWords, importMyWordsCsv, updateMyWord } from '../api/myWords'
 
 const MAX_CSV_BYTES = 900_000 // 서버 한도(글자 100만 자)보다 조금 작게: 너무 큰 파일은 올리기 전에 알려 준다
 
@@ -18,6 +18,7 @@ function messageOf(error) {
 
 export default function MyWordsPage() {
   const [result, setResult] = useState(null) // 목록 응답 (null 이면 불러오는 중)
+  const [dayProgress, setDayProgress] = useState(null) // 진도 현황 { current_day, total_days, finished } (VOCA-FR-031)
   const [searchText, setSearchText] = useState('') // 입력칸에 쓰는 중인 검색어
   const [query, setQuery] = useState('') // 실제로 검색에 쓰인 검색어
   const [page, setPage] = useState(1)
@@ -28,6 +29,12 @@ export default function MyWordsPage() {
   const [errorMessage, setErrorMessage] = useState('')
   const [isBusy, setIsBusy] = useState(false)
   const fileInput = useRef(null)
+
+  // 단어를 등록·삭제·가져오면 전체 개수가 바뀌어 총 일차도 바뀌므로, 개수가 바뀔 때마다 진도를 다시 불러온다
+  const totalCount = result?.total_count
+  useEffect(() => {
+    getMyWordProgress().then(setDayProgress).catch(() => setDayProgress(null))
+  }, [totalCount])
   const headwordInput = useRef(null)
 
   const load = useCallback(() => {
@@ -131,6 +138,9 @@ export default function MyWordsPage() {
       <h1 className="page-title">내 단어</h1>
       <p className="page-subtitle">
         직접 넣은 단어예요{result ? ` (${query ? '검색 결과' : '전체'} ${result.total_count}개)` : ''}.
+        {dayProgress && dayProgress.total_days > 0 && (
+          <> 진도: {dayProgress.finished ? '모두 완료' : `${dayProgress.current_day}일차 / 총 ${dayProgress.total_days}일차`}.</>
+        )}
         {' '}<Link to="/my-words/study">내 단어 공부하기 →</Link>
       </p>
 
