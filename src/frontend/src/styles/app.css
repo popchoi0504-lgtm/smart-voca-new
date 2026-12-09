@@ -528,6 +528,11 @@ a.btn-primary {
   font-size: 18px;
 }
 
+.card-subtitle {
+  margin: var(--space-4) 0 0;
+  font-size: 16px;
+}
+
 .streak {
   display: flex;
   align-items: baseline;

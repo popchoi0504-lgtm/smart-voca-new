@@ -30,6 +30,7 @@ export default function ExamStats() {
   const [wrongWords, setWrongWords] = useState(null)
   const [mode, setMode] = useState('rounds') // rounds(회차별) | daily(날짜별)
   const [errorMessage, setErrorMessage] = useState('')
+  const [showAllWrong, setShowAllWrong] = useState(false) // 자주 틀리는 단어는 처음엔 3개만
 
   useEffect(() => {
     getExamTrend().then(setTrend).catch((error) => setErrorMessage(error.message))
@@ -37,7 +38,7 @@ export default function ExamStats() {
   }, [])
 
   if (errorMessage) return <p className="form-error" role="alert">{errorMessage}</p>
-  if (trend === null || wrongWords === null) return null // 불러오는 동안은 카드를 숨긴다(다른 카드는 이미 보인다)
+  if (trend === null || wrongWords === null) return <p className="hint-text">불러오는 중…</p>
 
   return (
     <>
@@ -79,7 +80,7 @@ export default function ExamStats() {
           <p className="hint-text">아직 시험에서 틀린 단어가 없어요.</p>
         ) : (
           <ol className="exam-wrong-list">
-            {wrongWords.items.map((item) => (
+            {(showAllWrong ? wrongWords.items : wrongWords.items.slice(0, 3)).map((item) => (
               <li key={`${item.source}-${item.word_ref_id}`} className="exam-wrong-item">
                 <div>
                   <strong>{item.headword}</strong>
@@ -89,6 +90,11 @@ export default function ExamStats() {
               </li>
             ))}
           </ol>
+        )}
+        {wrongWords.items.length > 3 && (
+          <button className="btn btn-block" type="button" aria-expanded={showAllWrong} onClick={() => setShowAllWrong(!showAllWrong)}>
+            {showAllWrong ? '접기' : `더 보기 (${wrongWords.items.length - 3}개)`}
+          </button>
         )}
       </section>
     </>
