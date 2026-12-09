@@ -1,9 +1,11 @@
 // 2026-11-05 - smart-voca - 결제 실패 페이지: 토스가 failUrl 로 보낸 오류 코드·메시지를 안내한다 (FR-SUB-06)
 // 파일 위치: src/frontend/src/pages/PaymentFailPage.jsx
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
+
+import { useRedirectParams } from '../payments/useRedirectParams'
 
 export default function PaymentFailPage() {
-  const [params] = useSearchParams()
+  const params = useRedirectParams()
   const code = params.get('code')
   const canceled = code === 'PAY_PROCESS_CANCELED' // 구매자가 직접 닫음
 

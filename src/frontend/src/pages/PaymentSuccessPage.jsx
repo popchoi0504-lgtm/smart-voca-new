@@ -2,14 +2,15 @@
 // 파일 위치: src/frontend/src/pages/PaymentSuccessPage.jsx
 // 주의: 이 화면에 왔다고 해서 결제가 끝난 게 아니다. 서버가 결제사에 확인해 준 뒤에만 이용권이 생긴다.
 import { useEffect, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 
 import { getMe } from '../api/auth'
 import { confirmPayment } from '../api/subscription'
 import { useAuth } from '../auth/AuthContext'
+import { useRedirectParams } from '../payments/useRedirectParams'
 
 export default function PaymentSuccessPage() {
-  const [params] = useSearchParams()
+  const params = useRedirectParams()
   const { setUser } = useAuth()
   const [result, setResult] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
