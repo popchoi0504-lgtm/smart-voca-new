@@ -89,19 +89,54 @@ input:focus-visible {
   border-radius: 999px;
 }
 
-.menu a {
+.menu a,
+.menu-toggle {
   padding: 8px 16px;
   border-radius: 999px;
+  white-space: nowrap;
   color: var(--color-text-muted);
   font-size: 14px;
   font-weight: 500;
   text-decoration: none;
 }
 
-.menu a.on {
+.menu a.on,
+.menu-toggle.on {
   background: var(--color-card);
   color: var(--color-text);
 }
+
+/* 「단어공부」 펼침 메뉴 */
+.menu-group { position: relative; display: flex; }
+.menu-toggle { border: 0; background: none; font-family: inherit; line-height: inherit; cursor: pointer; }
+.menu-drop {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 132px;
+  padding: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background: var(--color-surface);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
+  animation: menu-drop-in 0.18s ease-out;
+}
+/* 버튼과 목록 사이 틈: 마우스가 지나가는 동안 닫히지 않게 투명한 다리를 둔다 */
+.menu-drop::before { content: ''; position: absolute; right: 0; bottom: 100%; left: 0; height: 12px; }
+@keyframes menu-drop-in {
+  from { opacity: 0; transform: translateY(-8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-drop { animation: none; }
+}
+
+/* 설정 톱니바퀴 */
+.gear { display: inline-flex; flex-shrink: 0; padding: 8px; border-radius: 999px; color: var(--color-text-muted); }
+.gear.on { background: var(--color-card); color: var(--color-text); }
 
 .pill {
   padding: 9px 16px;
@@ -662,7 +697,8 @@ a.btn-primary {
     justify-content: space-between;
   }
 
-  .menu a {
+  .menu a,
+  .menu-toggle {
     padding: 8px 12px;
   }
 
