@@ -11,3 +11,8 @@ export function askTeacher({ wordId, kind, context, question }) {
   if (kind === 'ask') body.question = question
   return apiFetch('/ai/teacher', { method: 'POST', body })
 }
+
+/** { enabled } AI 선생님을 켜 둔 서버인지. 꺼져 있으면 화면에서 버튼을 숨긴다. */
+export function getTeacherStatus() {
+  return apiFetch('/ai/status')
+}

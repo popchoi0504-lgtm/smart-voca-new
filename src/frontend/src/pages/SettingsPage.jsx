@@ -9,6 +9,7 @@ import { changePassword, getPlanSummary, updateMarketingConsent, updateProfile, 
 import { fieldErrorsOf } from '../api/client'
 import { updateSettings } from '../api/study'
 import { useAuth } from '../auth/AuthContext'
+import useTeacherEnabled from '../teacher/useTeacherEnabled'
 import { SaveStatus, useAutoChoice, useAutoField, useAutoSave } from '../components/AutoSave'
 import Avatar, { AVATAR_COLORS } from '../components/Avatar'
 import OptionGroup, { DIRECTIONS, FORMATS } from '../components/ExamOptionGroup'
@@ -114,6 +115,7 @@ function ProfileSection() {
 }
 
 function PlanSection() {
+  const isTeacherEnabled = useTeacherEnabled()
   const [summary, setSummary] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
 
@@ -133,10 +135,12 @@ function PlanSection() {
             <dt>만료일</dt>
             <dd>{summary.plan === 'premium' ? new Date(summary.premium_until).toLocaleDateString('ko-KR') : '—'}</dd>
           </div>
-          <div>
-            <dt>AI 선생님 오늘 남은 횟수</dt>
-            <dd>{summary.ai_remaining_today} / {summary.ai_daily_limit}회</dd>
-          </div>
+          {isTeacherEnabled && (
+            <div>
+              <dt>AI 선생님 오늘 남은 횟수</dt>
+              <dd>{summary.ai_remaining_today} / {summary.ai_daily_limit}회</dd>
+            </div>
+          )}
         </dl>
       )}
       <p className="field-hint"><Link to="/subscribe">요금제 보기</Link></p>

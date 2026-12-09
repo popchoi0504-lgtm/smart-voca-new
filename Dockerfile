@@ -17,9 +17,10 @@ ENV PYTHONUNBUFFERED=1 \
     DB_PATH=/data/voca.db \
     LOG_DIR=/tmp/logs \
     AI_PROVIDER=fake \
+    AI_TEACHER_ENABLED=false \
     PAYMENT_PROVIDER=fake
 # 위 환경변수: DB 는 /data, 로그는 /tmp 에만 쓴다(서버는 그 두 곳만 쓰기 허용).
-# AI 선생님·결제는 실행 중 인터넷이 막혀 있어 가짜 담당자로 고정한다.
+# 실행 중 인터넷이 막혀 있어 AI 선생님은 끄고(버튼 숨김), 결제는 가짜 담당자로 고정한다.
 # 비밀값 SECRET_KEY 는 서버가 환경변수로 주며, 없으면 앱이 켜질 때 무작위로 만든다.
 
 # 폴더 구조를 개발 때와 똑같이 맞춘다(앱이 프로젝트 루트를 /app 으로 계산한다)

@@ -150,6 +150,16 @@ def test_disabled_returns_503_without_calling_provider(client, fake, monkeypatch
     assert fake.calls == []
 
 
+@pytest.mark.parametrize("enabled", [True, False])
+def test_status_tells_screen_whether_to_show_teacher(client, monkeypatch, enabled):
+    monkeypatch.setattr(get_settings(), "ai_teacher_enabled", enabled)
+    assert client.get("/api/ai/status").json() == {"enabled": enabled}
+
+
+def test_status_requires_login(api_client):
+    assert api_client.get("/api/ai/status").status_code == 401
+
+
 def test_unknown_word_404(client):
     assert ask(client, word_id=9999).status_code == 404
 

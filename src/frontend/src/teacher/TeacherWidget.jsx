@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { askTeacher } from '../api/ai'
 import { useTeacher } from './TeacherContext'
+import useTeacherEnabled from './useTeacherEnabled'
 
 const QUICK_BUTTONS = [
   { kind: 'simple', label: '쉽게 설명해줘' },
@@ -27,6 +28,7 @@ function TeacherIcon() {
 
 export default function TeacherWidget() {
   const { target } = useTeacher()
+  const isEnabled = useTeacherEnabled()
   const [isOpen, setIsOpen] = useState(false)
   const [messages, setMessages] = useState([]) // { role: me 또는 teacher, text } — 단어가 바뀌면 비운다
   const [questionText, setQuestionText] = useState('')
@@ -72,6 +74,8 @@ export default function TeacherWidget() {
     setQuestionText('')
     send('ask', question, question)
   }
+
+  if (!isEnabled) return null // 서버에서 AI 선생님을 꺼 두면 버튼 자체를 보여 주지 않는다
 
   return (
     <div className="teacher">
