@@ -793,7 +793,16 @@ a.btn-primary {
 }
 
 /* 내 단어 화면 (이슈 #24) */
-.my-word-form, .my-word-csv { margin-bottom: 16px; }
+.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.page-head > * { margin: 0; }
+.page-head + * { margin-top: 12px; }
+.page-head-actions, .word-actions { display: flex; gap: 6px; }
+.word-actions { margin-left: auto; }
+.btn-compact { padding: 7px 14px; font-size: 14px; }
+.word-dialog { width: min(440px, calc(100% - 32px)); padding: 24px; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); }
+.word-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+.word-dialog-csv { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--color-border); }
+.word-dialog-csv .btn { margin-top: 8px; }
 .my-word-search { display: flex; gap: 8px; margin: 16px 0; }
 .my-word-search input { flex: 1; min-width: 0; }
 
