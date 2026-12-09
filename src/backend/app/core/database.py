@@ -3,9 +3,10 @@
 # 파일 위치: src/backend/app/core/database.py
 from collections.abc import Generator
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.schema import CreateColumn
 
 from app.core.config import get_settings
 
@@ -46,8 +47,26 @@ def get_db() -> Generator[Session, None, None]:
 
 
 def init_db(target_engine: Engine | None = None) -> None:
-    """처음 실행할 때 필요한 표를 모두 만든다. 이미 있는 표는 건드리지 않는다. (VOCA-NFR-003: 빈 DB 에서 시작 가능)"""
+    """필요한 표를 모두 만들고, 예전 버전이 만든 표에는 빠진 칸을 더한다. (VOCA-NFR-003: 빈 DB 에서 시작 가능)"""
     from app.models import ai_usage, exam, favorite, my_word, my_word_review_log, payment, review_log, user, user_word, word  # noqa: F401  (표 목록을 채우기 위해)
     from app.models.base import Base
 
-    Base.metadata.create_all(target_engine or engine)
+    target = target_engine or engine
+    Base.metadata.create_all(target)
+    _add_missing_columns(target, Base.metadata)
+
+
+def _add_missing_columns(target: Engine, metadata) -> None:
+    """create_all 은 이미 있는 표에 새 칸을 넣지 않는다. 서버에 남아 있는 예전 DB 도 쓸 수 있게 빠진 칸만 추가한다.
+
+    기존 데이터는 그대로 두고, 새 칸은 기본값(없으면 빈 값)으로 채워진다. 따라서 나중에 추가하는 칸은
+    기본값(server_default)이 있거나 비워 둘 수 있어야(nullable) 한다. 칸 이름 변경·삭제는 다루지 않는다.
+    """
+    inspector = inspect(target)
+    with target.begin() as connection:
+        for table in metadata.sorted_tables:
+            existing = {column["name"] for column in inspector.get_columns(table.name)}
+            for column in table.columns:
+                if column.name not in existing:
+                    definition = CreateColumn(column).compile(dialect=target.dialect)
+                    connection.execute(text(f"ALTER TABLE {table.name} ADD COLUMN {definition}"))
