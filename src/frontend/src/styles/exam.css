@@ -60,6 +60,14 @@
   text-align: center;
 }
 
+/* 뜻이 문제일 때: 작게, 띄어쓰기 자리에서 줄바꿈 */
+.flashcard-word.is-meaning {
+  font-size: 24px;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+}
+
 .exam-choices {
   display: grid;
   gap: var(--space-2);

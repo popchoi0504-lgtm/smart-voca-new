@@ -110,7 +110,8 @@ export default function ExamPage() {
           <p className="field-hint">
             {question.direction === 'en_to_ko' ? '이 영단어의 뜻은?' : '이 뜻에 맞는 영단어는?'}
           </p>
-          <p className="flashcard-word">{question.prompt}</p>
+          {/* 한글 뜻은 길어서 영단어보다 작게 보여 준다 */}
+          <p className={question.direction === 'en_to_ko' ? 'flashcard-word' : 'flashcard-word is-meaning'}>{question.prompt}</p>
           {question.format === 'choice' ? (
             <div className="exam-choices" role="radiogroup" aria-label="보기">
               {question.choices.map((choice) => (
