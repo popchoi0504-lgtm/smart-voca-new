@@ -1,5 +1,6 @@
 // 2026-11-04 - smart-voca - 설정 화면: 프로필(닉네임·아바타), 이용권 요약, 하루 새 단어 수, 비밀번호 변경, 회원 탈퇴 (FR-STUDY-04, FR-PROFILE-01~05)
 // 2026-11-11 - 세로로 길게 쌓이던 카드 6개를 가로 탭 4개(프로필·이용권·학습·알림·보안)로 재배치. 저장·검사 동작은 그대로.
+// 2026-12-09 - 프로필·학습·시험 기본값은 저장 버튼 없이 자동 저장(components/AutoSave.jsx). 비밀번호·탈퇴는 버튼 유지.
 // 파일 위치: src/frontend/src/pages/SettingsPage.jsx
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -8,11 +9,22 @@ import { changePassword, getPlanSummary, updateMarketingConsent, updateProfile, 
 import { fieldErrorsOf } from '../api/client'
 import { updateSettings } from '../api/study'
 import { useAuth } from '../auth/AuthContext'
+import { SaveStatus, useAutoChoice, useAutoField, useAutoSave } from '../components/AutoSave'
 import Avatar, { AVATAR_COLORS } from '../components/Avatar'
 import OptionGroup, { DIRECTIONS, FORMATS } from '../components/ExamOptionGroup'
 import FormField from '../components/FormField'
 
 const WITHDRAW_CONFIRM_TEXT = '탈퇴합니다' // 서버도 같은 문구를 다시 검사한다
+const AUTO_SAVE_NOTICE = '바꾸면 자동으로 저장돼요. 입력칸은 다른 곳을 누르거나 Enter 를 누를 때 저장돼요.'
+
+/** min~max 정수인지 확인하는 검사 함수. 최종 검사는 서버가 한다 */
+function integerBetween(min, max) {
+  return (text) => {
+    const number = Number(text)
+    const isValid = text.trim() !== '' && Number.isInteger(number) && number >= min && number <= max
+    return isValid ? '' : `${min}~${max} 사이의 정수를 입력해 주세요. 저장하지 않았어요.`
+  }
+}
 
 /** 저장 요청을 보내는 공통 흐름: 중복 클릭 방지, 칸별 오류와 일반 오류 분리, 성공 문구 */
 function useSubmit() {
@@ -54,22 +66,21 @@ function Messages({ errorMessage, savedMessage }) {
 
 function ProfileSection() {
   const { user, setUser } = useAuth()
-  const [nickname, setNickname] = useState(user.nickname ?? '')
-  const [color, setColor] = useState(user.avatar_color)
-  const form = useSubmit()
-  const previewName = nickname.trim() || user.display_name
-
-  function handleSubmit(event) {
-    event.preventDefault()
-    // 닉네임 칸이 비어 있으면 닉네임은 보내지 않고 색만 바꾼다(닉네임을 지우는 기능은 없다)
-    const changes = { avatar_color: color }
-    if (nickname.trim() !== '') changes.nickname = nickname
-    form.submit(async () => setUser(await updateProfile(changes)), '저장했어요.')
-  }
+  const auto = useAutoSave()
+  // 닉네임을 지우는 기능은 없어서, 칸을 비우면 이전 닉네임으로 되돌린다
+  const nickname = useAutoField(auto, 'nickname', user.nickname ?? '', {
+    action: async (text) => setUser(await updateProfile({ nickname: text })),
+    ignoreEmpty: true,
+  })
+  const [color, pickColor] = useAutoChoice(auto, 'avatar_color', user.avatar_color, async (value) =>
+    setUser(await updateProfile({ avatar_color: value })),
+  )
+  const previewName = nickname.text.trim() || user.display_name
 
   return (
-    <form className="card form" onSubmit={handleSubmit}>
+    <section className="card form">
       <h2>프로필</h2>
+      <p className="field-hint">{AUTO_SAVE_NOTICE}</p>
       <div className="profile-preview">
         <Avatar name={previewName} color={color} size="lg" />
         <div>
@@ -77,30 +88,28 @@ function ProfileSection() {
           <small>{user.email}</small>
         </div>
       </div>
-      <FormField
-        label="닉네임"
-        name="nickname"
-        value={nickname}
-        onChange={(event) => setNickname(event.target.value)}
-        error={form.fieldErrors.nickname}
-        hint="2~12자. 다른 사람과 같아도 괜찮아요."
-        autoComplete="nickname"
-      />
+      <div>
+        <FormField
+          label="닉네임"
+          name="nickname"
+          {...nickname.inputProps}
+          hint="2~12자. 다른 사람과 같아도 괜찮아요."
+          autoComplete="nickname"
+        />
+        <SaveStatus status={auto.status.nickname} />
+      </div>
       <div className="field">
         <label id="avatar-color-label">아바타 색</label>
         <div className="color-picker" role="group" aria-labelledby="avatar-color-label">
           {AVATAR_COLORS.map((item) => (
-            <button key={item.value} type="button" aria-label={item.label} aria-pressed={color === item.value} onClick={() => setColor(item.value)}>
+            <button key={item.value} type="button" aria-label={item.label} aria-pressed={color === item.value} onClick={() => pickColor(item.value)}>
               <Avatar name={previewName} color={item.value} size="sm" />
             </button>
           ))}
         </div>
+        <SaveStatus status={auto.status.avatar_color} />
       </div>
-      <Messages errorMessage={form.errorMessage} savedMessage={form.savedMessage} />
-      <button className="btn btn-primary" type="submit" disabled={form.isSubmitting}>
-        {form.isSubmitting ? '저장 중…' : '프로필 저장'}
-      </button>
-    </form>
+    </section>
   )
 }
 
@@ -137,98 +146,82 @@ function PlanSection() {
 
 function StudySection() {
   const { user, setUser } = useAuth()
-  const [limitText, setLimitText] = useState(String(user.daily_new_limit))
-  const [ratioText, setRatioText] = useState(String(user.review_ratio_percent))
-  const [clientError, setClientError] = useState({})
-  const form = useSubmit()
-
-  function handleSubmit(event) {
-    event.preventDefault()
-    // 입력칸의 값은 글자라서 정수로 바꾼다. 범위의 최종 검사는 서버가 한다
-    const limit = Number(limitText)
-    const ratio = Number(ratioText)
-    const errors = {}
-    if (limitText.trim() === '' || !Number.isInteger(limit)) errors.daily_new_limit = '1~50 사이의 정수를 입력해 주세요.'
-    if (ratioText.trim() === '' || !Number.isInteger(ratio)) errors.review_ratio_percent = '0~50 사이의 정수를 입력해 주세요.'
-    setClientError(errors)
-    if (Object.keys(errors).length > 0) return
-    form.submit(
-      async () => setUser(await updateSettings({ daily_new_limit: limit, review_ratio_percent: ratio })),
-      '저장했어요.',
-    )
-  }
+  const auto = useAutoSave()
+  // 입력칸의 값은 글자라서 정수로 바꿔 보낸다
+  const limit = useAutoField(auto, 'daily_new_limit', String(user.daily_new_limit), {
+    action: async (text) => setUser(await updateSettings({ daily_new_limit: Number(text) })),
+    validate: integerBetween(1, 50),
+  })
+  const ratio = useAutoField(auto, 'review_ratio_percent', String(user.review_ratio_percent), {
+    action: async (text) => setUser(await updateSettings({ review_ratio_percent: Number(text) })),
+    validate: integerBetween(0, 50),
+  })
 
   return (
-    <form className="card form" onSubmit={handleSubmit}>
+    <section className="card form">
       <h2>학습</h2>
-      <FormField
-        label="하루에 배울 새 단어 수"
-        name="daily_new_limit"
-        type="number"
-        value={limitText}
-        onChange={(event) => setLimitText(event.target.value)}
-        error={clientError.daily_new_limit || form.fieldErrors.daily_new_limit}
-        hint="1~50개. 한 번에는 최대 10개씩 보여 드려요."
-      />
-      <FormField
-        label="복습 비율(%)"
-        name="review_ratio_percent"
-        type="number"
-        value={ratioText}
-        onChange={(event) => setRatioText(event.target.value)}
-        error={clientError.review_ratio_percent || form.fieldErrors.review_ratio_percent}
-        hint="0~50%. 하루 학습량 중 이 비율만큼 전날 단어·자주 틀린 단어를 복습 카드로 섞어요. 0이면 섞지 않아요."
-      />
-      <Messages errorMessage={form.errorMessage} savedMessage={form.savedMessage} />
-      <button className="btn btn-primary" type="submit" disabled={form.isSubmitting}>
-        {form.isSubmitting ? '저장 중…' : '저장'}
-      </button>
-    </form>
+      <p className="field-hint">{AUTO_SAVE_NOTICE}</p>
+      <div>
+        <FormField
+          label="하루에 배울 새 단어 수"
+          name="daily_new_limit"
+          type="number"
+          {...limit.inputProps}
+          hint="1~50개. 한 번에는 최대 10개씩 보여 드려요."
+        />
+        <SaveStatus status={auto.status.daily_new_limit} />
+      </div>
+      <div>
+        <FormField
+          label="복습 비율(%)"
+          name="review_ratio_percent"
+          type="number"
+          {...ratio.inputProps}
+          hint="0~50%. 하루 학습량 중 이 비율만큼 전날 단어·자주 틀린 단어를 복습 카드로 섞어요. 0이면 섞지 않아요."
+        />
+        <SaveStatus status={auto.status.review_ratio_percent} />
+      </div>
+    </section>
   )
 }
 
 /** 시험 기본값: 시험 화면이 이 값으로 시작한다(시험 전에 바꿔도 그 시험에만 적용) — VOCA-FR-061 */
 function ExamDefaultsSection() {
   const { user, setUser } = useAuth()
-  const [countText, setCountText] = useState(String(user.exam_question_count))
-  const [direction, setDirection] = useState(user.exam_direction)
-  const [format, setFormat] = useState(user.exam_format)
-  const [clientError, setClientError] = useState('')
-  const form = useSubmit()
-
-  function handleSubmit(event) {
-    event.preventDefault()
-    const count = Number(countText)
-    if (countText.trim() === '' || !Number.isInteger(count)) {
-      setClientError('1~50 사이의 정수를 입력해 주세요.')
-      return
-    }
-    setClientError('')
-    form.submit(
-      async () => setUser(await updateSettings({ exam_question_count: count, exam_direction: direction, exam_format: format })),
-      '저장했어요.',
-    )
-  }
+  const auto = useAutoSave()
+  const count = useAutoField(auto, 'exam_question_count', String(user.exam_question_count), {
+    action: async (text) => setUser(await updateSettings({ exam_question_count: Number(text) })),
+    validate: integerBetween(1, 50),
+  })
+  const [direction, pickDirection] = useAutoChoice(auto, 'exam_direction', user.exam_direction, async (value) =>
+    setUser(await updateSettings({ exam_direction: value })),
+  )
+  const [format, pickFormat] = useAutoChoice(auto, 'exam_format', user.exam_format, async (value) =>
+    setUser(await updateSettings({ exam_format: value })),
+  )
 
   return (
-    <form className="card form" onSubmit={handleSubmit}>
+    <section className="card form">
       <h2>시험 기본값</h2>
-      <FormField
-        label="문제 수"
-        name="exam_question_count"
-        type="number"
-        value={countText}
-        onChange={(event) => setCountText(event.target.value)}
-        error={clientError || form.fieldErrors.exam_question_count}
-        hint="1~50개. 시험 화면을 열면 이 값으로 시작해요."
-      />
-      <OptionGroup legend="출제 방향" name="exam_direction" options={DIRECTIONS} value={direction} onChange={setDirection} />
-      <OptionGroup legend="문제 형식" name="exam_format" options={FORMATS} value={format} onChange={setFormat} />
-      <Messages errorMessage={form.errorMessage} savedMessage={form.savedMessage} />
-      <button className="btn btn-primary" type="submit" disabled={form.isSubmitting}>
-        {form.isSubmitting ? '저장 중…' : '저장'}
-      </button>
-    </form>
+      <div>
+        <FormField
+          label="문제 수"
+          name="exam_question_count"
+          type="number"
+          {...count.inputProps}
+          hint="1~50개. 시험 화면을 열면 이 값으로 시작해요."
+        />
+        <SaveStatus status={auto.status.exam_question_count} />
+      </div>
+      <div>
+        <OptionGroup legend="출제 방향" name="exam_direction" options={DIRECTIONS} value={direction} onChange={pickDirection} />
+        <SaveStatus status={auto.status.exam_direction} />
+      </div>
+      <div>
+        <OptionGroup legend="문제 형식" name="exam_format" options={FORMATS} value={format} onChange={pickFormat} />
+        <SaveStatus status={auto.status.exam_format} />
+      </div>
+    </section>
   )
 }
 
